@@ -13,6 +13,7 @@ Un tableau de bord complet pour suivre la scolarité de son enfant dans Home Ass
 - **Cantine** : les menus à venir, un par page, avec les mêmes flèches.
 - **Dernières notes** : note en couleur selon le résultat, moyenne de la classe, coefficient et commentaire. Les 8 dernières s'affichent, les autres se déplient avec « Voir les N autres notes ».
 - **Moyennes** : une barre par matière avec un repère pour la moyenne de la classe (vert au-dessus, orange en dessous).
+- **Trimestres passés** : dès que la période change, des onglets T1, T2… (ou S1, S2) apparaissent sur les cartes Notes et Moyennes. Le trimestre en cours s'affiche par défaut, et les notes qui arrivent encore sur un trimestre terminé restent visibles. Rien à configurer : l'intégration crée elle-même les capteurs des périodes passées.
 - **Évaluations par compétences** : pastilles A+ / A / B / C.
 - **Vie scolaire** : compteurs et liste des absences et retards, justifiés ou non.
 - **Informations** de l'établissement, avec les non lues en évidence.

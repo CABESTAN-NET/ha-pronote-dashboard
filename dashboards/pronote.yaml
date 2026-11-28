@@ -24,6 +24,13 @@ button_card_templates:
       - sensor.pronote_nom_prenom_grades
       - sensor.pronote_nom_prenom_averages
       - sensor.pronote_nom_prenom_overall_average
+      # Périodes passées (les capteurs absents sont simplement ignorés)
+      - sensor.pronote_nom_prenom_grades_trimestre_1
+      - sensor.pronote_nom_prenom_grades_trimestre_2
+      - sensor.pronote_nom_prenom_grades_semestre_1
+      - sensor.pronote_nom_prenom_averages_trimestre_1
+      - sensor.pronote_nom_prenom_averages_trimestre_2
+      - sensor.pronote_nom_prenom_averages_semestre_1
       - sensor.pronote_nom_prenom_evaluations
       - sensor.pronote_nom_prenom_absences
       - sensor.pronote_nom_prenom_delays
@@ -93,6 +100,10 @@ button_card_templates:
           .pts { display:flex; gap:4px; }
           .pts span { width:6px; height:6px; border-radius:50%; background:rgba(127,127,127,.4); }
           .pts span.on { background:var(--primary-text-color); }
+          .tabs { margin-left:auto; display:flex; gap:4px; }
+          .tabs label { min-width:34px; height:30px; padding:0 8px; border-radius:9px; display:flex; align-items:center; justify-content:center; cursor:pointer; background:rgba(127,127,127,.16); font-size:12px; font-weight:700; user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+          .tabs label:hover { background:rgba(127,127,127,.3); }
+          .tabs label.on { background:#0ea5e9; color:#fff; cursor:default; }
         </style>
 
   # Carte "verre" standard
@@ -364,11 +375,19 @@ views:
             custom_fields:
               html: |
                 [[[
-                  const s = states['sensor.pronote_nom_prenom_grades'];
-                  const notes = ((s && s.attributes.grades) || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                  // Une page par période : trimestres (ou semestres) passés, puis la période en cours
+                  const P = 'sensor.pronote_nom_prenom_';
+                  const per = Object.keys(states).filter(k => k.startsWith(P + 'grades_')).sort()
+                    .map(k => ({ e: k, nom: k.slice(P.length + 7) }));
+                  per.push({ e: P + 'grades', nom: (states[P + 'current_period'] || {}).state || '' });
+                  const court = n => { const m = String(n).match(/^([ts])[a-zé]*[ _](\d+)/i); return m ? m[1].toUpperCase() + m[2] : 'Actuel'; };
+                  const fl = (id, txt) => `<label for="${id}" onclick="this.getRootNode().getElementById('${id}').checked = true" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onmousedown="event.stopPropagation()">${txt}</label>`;
+                  const onglets = i => per.length < 2 ? '' : `<div class="tabs">${per.map((p, j) => j === i ? `<label class="on">${court(p.nom)}</label>` : fl('pnote' + j, court(p.nom))).join('')}</div>`;
                   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
                   const mat = t => { const p = String(t).split(' > '); return p.length === 2 && p[0] === p[1] ? p[0] : String(t); };
-                  let out = variables.css + `<div class="t"><div class="ic" style="background:#0ea5e9"><ha-icon icon="mdi:star-circle"></ha-icon></div>Dernières notes</div>`;
+                  const liste = (s, ip) => {
+                  const notes = ((s && s.attributes.grades) || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                  let out = `<div class="t"><div class="ic" style="background:#0ea5e9"><ha-icon icon="mdi:star-circle"></ha-icon></div>${ip === per.length - 1 ? 'Dernières notes' : 'Notes'}${onglets(ip)}</div>`;
                   if (!notes.length) return out + `<div class="vide">Aucune note pour cette période</div>`;
                   for (const [i, g] of notes.entries()) {
                     if (i === 8) out += `<details style="margin-top:12px"><summary onclick="event.stopPropagation();" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onmousedown="event.stopPropagation()" style="touch-action:manipulation;cursor:pointer;padding:12px;background:rgba(127,127,127,.12);border-radius:10px;font-weight:600">Voir les ${notes.length - 8} autres notes</summary>`;
@@ -385,6 +404,14 @@ views:
                   }
                   if (notes.length > 8) out += '</details>';
                   return out;
+                  };
+                  let css = '<style>', radios = '', panels = '';
+                  per.forEach((p, i) => {
+                    radios += `<input type="radio" class="sel" name="pnote" id="pnote${i}" ${i === per.length - 1 ? 'checked' : ''}>`;
+                    css += `#pnote${i}:checked ~ .p${i} { display:block; } `;
+                    panels += `<div class="panel p${i}">${liste(states[p.e], i)}</div>`;
+                  });
+                  return variables.css + css + '</style>' + radios + panels;
                 ]]]
 
           # Informations et sondages
@@ -425,11 +452,19 @@ views:
             custom_fields:
               html: |
                 [[[
-                  const s = states['sensor.pronote_nom_prenom_averages'];
-                  const moy = (s && s.attributes.averages) || [];
+                  // Une page par période : trimestres (ou semestres) passés, puis la période en cours
+                  const P = 'sensor.pronote_nom_prenom_';
+                  const per = Object.keys(states).filter(k => k.startsWith(P + 'averages_')).sort()
+                    .map(k => ({ e: k, nom: k.slice(P.length + 9) }));
+                  per.push({ e: P + 'averages', nom: (states[P + 'current_period'] || {}).state || '' });
+                  const court = n => { const m = String(n).match(/^([ts])[a-zé]*[ _](\d+)/i); return m ? m[1].toUpperCase() + m[2] : 'Actuel'; };
+                  const fl = (id, txt) => `<label for="${id}" onclick="this.getRootNode().getElementById('${id}').checked = true" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onmousedown="event.stopPropagation()">${txt}</label>`;
+                  const onglets = i => per.length < 2 ? '' : `<div class="tabs">${per.map((p, j) => j === i ? `<label class="on">${court(p.nom)}</label>` : fl('pmoy' + j, court(p.nom))).join('')}</div>`;
                   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
                   const mat = t => { const p = String(t).split(' > '); return p.length === 2 && p[0] === p[1] ? p[0] : String(t); };
-                  let out = variables.css + `<div class="t"><div class="ic" style="background:#16a34a"><ha-icon icon="mdi:chart-bar"></ha-icon></div>Moyennes<span class="droite">▮ = moyenne de la classe</span></div>`;
+                  const liste = (s, i) => {
+                  const moy = (s && s.attributes.averages) || [];
+                  let out = `<div class="t"><div class="ic" style="background:#16a34a"><ha-icon icon="mdi:chart-bar"></ha-icon></div>Moyennes${onglets(i)}</div>`;
                   if (!moy.length) return out + `<div class="vide">Pas encore de moyennes</div>`;
                   for (const m of moy) {
                     const v = num(m.average), c = num(m['class']), sur = num(m.out_of) || 20;
@@ -443,7 +478,15 @@ views:
                         <b style="color:${coul}">${m.average ?? '–'}</b><span class="sub">classe ${c !== null ? m['class'] : '–'}</span></div>
                       <div class="bar"><div class="fill" style="width:${pct}%;background:${coul}"></div>${pc !== null ? `<div class="mark" style="left:calc(${pc}% - 1px)"></div>` : ''}</div></div>`;
                   }
-                  return out;
+                  return out + `<div class="sub">▮ = moyenne de la classe</div>`;
+                  };
+                  let css = '<style>', radios = '', panels = '';
+                  per.forEach((p, i) => {
+                    radios += `<input type="radio" class="sel" name="pmoy" id="pmoy${i}" ${i === per.length - 1 ? 'checked' : ''}>`;
+                    css += `#pmoy${i}:checked ~ .p${i} { display:block; } `;
+                    panels += `<div class="panel p${i}">${liste(states[p.e], i)}</div>`;
+                  });
+                  return variables.css + css + '</style>' + radios + panels;
                 ]]]
 
           # Vie scolaire : absences et retards
