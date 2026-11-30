@@ -8,7 +8,7 @@ Un tableau de bord complet pour suivre la scolarité de son enfant dans Home Ass
 
 ## Ce qu'il affiche
 
-- **Bandeau** : classe, période, moyenne générale officielle de Pronote, heure de réveil conseillée, début des cours du prochain jour, infos non lues. Un clic sur les infos non lues affiche le texte des messages.
+- **Bandeau** : classe, période, moyenne générale officielle de Pronote (en début de trimestre, tant qu'il n'y a pas de note, celle du trimestre précédent, marquée T1, T2…), heure de réveil conseillée, début des cours du prochain jour, infos non lues. Un clic sur les infos non lues affiche le texte des messages.
 - **Emploi du temps** : les prochains jours de cours, avec des flèches ‹ › pour passer d'un jour à l'autre. Les cours annulés sont barrés, les statuts (prof absent, changement de salle…) apparaissent en pastille et le cours en cours est mis en évidence. Une fois les cours du jour terminés, la carte s'ouvre sur le lendemain.
 - **Cantine** : les menus à venir, un par page, avec les mêmes flèches.
 - **Dernières notes** : note en couleur selon le résultat, moyenne de la classe, coefficient et commentaire. Les 8 dernières s'affichent, les autres se déplient avec « Voir les N autres notes ».

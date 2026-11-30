@@ -24,6 +24,9 @@ button_card_templates:
       - sensor.pronote_nom_prenom_grades
       - sensor.pronote_nom_prenom_averages
       - sensor.pronote_nom_prenom_overall_average
+      - sensor.pronote_nom_prenom_overall_average_trimestre_1
+      - sensor.pronote_nom_prenom_overall_average_trimestre_2
+      - sensor.pronote_nom_prenom_overall_average_semestre_1
       # Périodes passées (les capteurs absents sont simplement ignorés)
       - sensor.pronote_nom_prenom_grades_trimestre_1
       - sensor.pronote_nom_prenom_grades_trimestre_2
@@ -235,7 +238,12 @@ views:
                   }
                   // Moyenne générale officielle de Pronote (pondérée par les coefficients), sinon moyenne simple des matières
                   const officielle = num(st('overall_average'));
-                  const moy = officielle !== null ? officielle.toFixed(2).replace('.', ',') : n ? (t / n).toFixed(2).replace('.', ',') : '–';
+                  // Début de trimestre sans note : on affiche la moyenne de la dernière période terminée
+                  const passee = Object.keys(states).filter(k => k.startsWith(p + 'overall_average_') && num(states[k].state) !== null).sort().pop();
+                  const court = k => { const m = k.slice(p.length + 16).match(/^([ts])[a-z]*_(\d+)/); return m ? m[1].toUpperCase() + m[2] : ''; };
+                  const fmt = v => v.toFixed(2).replace('.', ',');
+                  const moy = officielle !== null ? fmt(officielle) : n ? fmt(t / n) : passee ? fmt(num(states[passee].state)) : '–';
+                  const moyLab = officielle === null && !n && passee ? 'Moyenne générale ' + court(passee) : 'Moyenne générale';
                   // Réveil : 6h30, ou 7h30 si le premier cours commence à 9h ou plus tard
                   const prochains = (at('next_day_s_timetable', 'lessons') || []).filter(c => !c.canceled);
                   const premier = prochains.length ? prochains[0] : null;
@@ -261,7 +269,7 @@ views:
                       <div style="font-size:11px;opacity:.8;text-align:right">Pronote<br>màj ${maj}</div>
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:10px">
-                      ${chip('mdi:chart-line', moy, 'Moyenne générale')}
+                      ${chip('mdi:chart-line', moy, moyLab)}
                       ${chip('mdi:alarm', reveil, 'Réveil ' + jourReveil)}
                       ${chip('mdi:clock-start', debut, 'Début prochain jour')}
                       <details style="flex:1;min-width:110px;padding:10px 12px;border-radius:16px;background:rgba(15,18,28,.45);border:1px solid rgba(255,255,255,.14)">
